@@ -1,3 +1,15 @@
+<p align="center">
+  <img src=".github/mira.svg" alt="EFMI-Package 图标" width="144" />
+</p>
+
+<h1 align="center">EFMI-Package</h1>
+
+<p align="center">
+  为《明日方舟：终末地》的 EFMI 提供模型导入脚本和合并骨架支持。
+</p>
+
+---
+
 <h1 align="center">Endfield Model Importer</h1>
 
 <h4 align="center">Custom 3d models loader for Arknights: Endfield</h4>
