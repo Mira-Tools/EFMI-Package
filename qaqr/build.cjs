@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const git = args => {
-  const command = spawnSync('git', ['-c', 'user.name=qaq-revival-publisher[bot]', '-c', 'user.email=338412940+qaq-revival-publisher[bot]@users.noreply.github.com', '-c', 'credential.helper=', ...args], { cwd: root, encoding: 'utf8', windowsHide: true });
+  const command = spawnSync('git', ['-c', 'user.name=mira-publisher[bot]', '-c', 'user.email=338412940+mira-publisher[bot]@users.noreply.github.com', '-c', 'credential.helper=', ...args], { cwd: root, encoding: 'utf8', windowsHide: true });
   if (command.status) throw Error('Cannot identify or archive EFMI source');
   return command.stdout.trim();
 };
@@ -80,8 +80,8 @@ function build({ output = path.join(root, 'build/component'), verifyOnly = false
   git(['archive', '--format=zip', '--output=' + path.join(output, 'source.zip'), 'HEAD']);
   const official = writeOfficial(output);
   // QAQR numbers its build <upstream version>.<n>, n counting QAQR's own commits on top of that upstream release.
-  const patches = git(['rev-list', '--count', '--no-merges', '--author=qaq-revival-publisher', `${official.commit}..HEAD`]);
-  fs.writeFileSync(path.join(output, 'component.json'), JSON.stringify({ source: 'https://github.com/QAQ-Revival/EFMI-Package', sourceCommit: git(['rev-parse', 'HEAD']), version: `${official.version}.${patches}`, validation: compileOnly ? 'Build' : 'D3D11 WARP', gameRuntimeValidated: false, compatibleFiles: require('./changes.json').compatibleFiles, official, files: listFiles(output) }, null, 2));
+  const patches = git(['rev-list', '--count', '--no-merges', '--author=qaq-revival-publisher', '--author=mira-publisher', `${official.commit}..HEAD`]);
+  fs.writeFileSync(path.join(output, 'component.json'), JSON.stringify({ source: 'https://github.com/Mira-Tools/EFMI-Package', sourceCommit: git(['rev-parse', 'HEAD']), version: `${official.version}.${patches}`, validation: compileOnly ? 'Build' : 'D3D11 WARP', gameRuntimeValidated: false, compatibleFiles: require('./changes.json').compatibleFiles, official, files: listFiles(output) }, null, 2));
   return output;
 }
 if (require.main === module) build({ verifyOnly: process.argv.includes('--verify-only') });
