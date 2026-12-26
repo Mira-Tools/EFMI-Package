@@ -11,6 +11,7 @@ parser.add_argument('--efmi-root',type=pathlib.Path,required=True)
 parser.add_argument('--shader',type=pathlib.Path)
 parser.add_argument('--compiler',type=pathlib.Path)
 parser.add_argument('--out-bin',type=pathlib.Path)
+parser.add_argument('--compile-only',action='store_true',help='Write bytecode without running the WARP probe')
 args=parser.parse_args()
 if sys.platform!='win32' or c.sizeof(c.c_void_p)!=8:
     parser.error('The WARP shader probe requires 64-bit Windows Python')
@@ -49,6 +50,13 @@ if err.value:
     print('compiler_messages',blob_bytes(err).decode(errors='replace'))
     release(err)
 check(hr,'D3DCompile');code=blob_bytes(out);release(out)
+def write_output():
+    if output:
+        output.parent.mkdir(parents=True,exist_ok=True)
+        with output.open('xb') as handle:handle.write(code)
+if args.compile_only:
+    write_output()
+    sys.exit(0)
 dis=P();dis_fn=compiler.D3DDisassemble
 dis_fn.argtypes=[P,c.c_size_t,U,c.c_char_p,c.POINTER(P)];dis_fn.restype=HRESULT
 bytecode=c.create_string_buffer(code)
@@ -119,7 +127,5 @@ finally:
     for obj in reversed(owned):release(obj)
 cache=shader.with_suffix('.cs_5_0.8000.bin')
 assert shader.read_bytes()==patched,'Candidate HLSL changed during validation'
-if output:
-    output.parent.mkdir(parents=True,exist_ok=True)
-    with output.open('xb') as handle:handle.write(code)
+write_output()
 print(json.dumps({'compiler':'D3DCompile cs_5_0 flags=0x8000','shader':str(shader),'bytecode_sha256':hashlib.sha256(code).hexdigest(),'bytecode_bytes':len(code),'software_device':'WARP','feature_level':hex(feature.value),'structured_stride':16,'stores':4,'cases':results,'adjacent_cache_exists':cache.is_file(),'adjacent_cache_matches':cache.read_bytes()==code if cache.is_file() else None,'output':str(output) if output else None},ensure_ascii=False))

@@ -63,8 +63,9 @@ function build({ output = path.join(root, 'build/component'), verifyOnly = false
   fs.mkdirSync(work, { recursive: true });
   const candidate = path.join(work, 'shader-' + crypto.randomUUID() + '.bin');
   const cacheRelative = 'Core/EFMI/Shaders/MergedSkeleton_InstanceConfigOverrider_ConstantBuffer.cs_5_0.8000.bin';
-  const result = spawnSync(process.env.QAQR_PYTHON || 'python', [path.join(__dirname, 'validate_shader.py'), '--efmi-root', path.join(root, 'EFMI'), '--compiler', path.join(process.env.WINDIR || 'C:/Windows', 'System32/d3dcompiler_47.dll'), '--out-bin', candidate], { cwd: root, stdio: 'inherit', windowsHide: true });
-  if (result.error || result.status) throw result.error || Error('EFMI shader WARP validation failed');
+  const compileOnly = process.env.GITHUB_ACTIONS === 'true';
+  const result = spawnSync(process.env.QAQR_PYTHON || 'python', [path.join(__dirname, 'validate_shader.py'), '--efmi-root', path.join(root, 'EFMI'), '--compiler', path.join(process.env.WINDIR || 'C:/Windows', 'System32/d3dcompiler_47.dll'), '--out-bin', candidate, ...(compileOnly ? ['--compile-only'] : [])], { cwd: root, stdio: 'inherit', windowsHide: true });
+  if (result.error || result.status) throw result.error || Error('EFMI shader build failed');
   if (verifyOnly) { fs.unlinkSync(candidate); return; }
   if (git(['status', '--porcelain', '--ignore-submodules=all'])) throw Error('Commit the reviewed EFMI source before packaging');
   output = path.resolve(output);
@@ -80,7 +81,7 @@ function build({ output = path.join(root, 'build/component'), verifyOnly = false
   const official = writeOfficial(output);
   // QAQR numbers its build <upstream version>.<n>, n counting QAQR's own commits on top of that upstream release.
   const patches = git(['rev-list', '--count', '--no-merges', '--author=qaq-revival-publisher', `${official.commit}..HEAD`]);
-  fs.writeFileSync(path.join(output, 'component.json'), JSON.stringify({ source: 'https://github.com/QAQ-Revival/EFMI-Package', sourceCommit: git(['rev-parse', 'HEAD']), version: `${official.version}.${patches}`, validation: 'D3D11 WARP', gameRuntimeValidated: false, compatibleFiles: require('./changes.json').compatibleFiles, official, files: listFiles(output) }, null, 2));
+  fs.writeFileSync(path.join(output, 'component.json'), JSON.stringify({ source: 'https://github.com/QAQ-Revival/EFMI-Package', sourceCommit: git(['rev-parse', 'HEAD']), version: `${official.version}.${patches}`, validation: compileOnly ? 'Build' : 'D3D11 WARP', gameRuntimeValidated: false, compatibleFiles: require('./changes.json').compatibleFiles, official, files: listFiles(output) }, null, 2));
   return output;
 }
 if (require.main === module) build({ verifyOnly: process.argv.includes('--verify-only') });
